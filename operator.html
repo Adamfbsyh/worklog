@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Lead - Catatan Operator V2</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --bg:#f4f6fb; --card:#fff; --line:#dde5f0; --text:#0f172a; --muted:#64748b;
+      --yellow:#f6b800; --yellow-soft:#fff7db; --green:#22c55e; --green-soft:#eafbf1;
+      --blue:#2563eb; --blue-soft:#eff6ff; --red:#ef4444; --red-soft:#fee2e2;
+      --shadow:0 8px 22px rgba(15,23,42,.08); --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--text)}
+    .topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px;position:sticky;top:0;z-index:10}
+    .logo{width:34px;height:34px;border-radius:10px;background:var(--yellow);display:grid;place-items:center;font-weight:900}
+    .title{font-size:21px;font-weight:900;letter-spacing:-.02em}.spacer{flex:1}.status{font-size:12px;color:var(--muted)}
+    .btn{border:0;border-radius:12px;padding:10px 12px;font-weight:850;cursor:pointer;background:#edf2f7;color:#0f172a}
+    .btn.primary{background:var(--yellow)}.btn.green{background:#bbf7d0;color:#14532d}.btn.blue{background:#dbeafe;color:#1e40af}.btn.red{background:#fee2e2;color:#991b1b}.btn:active{transform:translateY(1px)}
+    .wrap{max-width:1380px;margin:0 auto;padding:14px;display:grid;grid-template-columns:260px minmax(0,1fr) 360px;gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .head{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+    .head h2{font-size:17px;margin:0}.body{padding:14px}.muted{color:var(--muted);font-size:13px}.small{font-size:12px;color:var(--muted)}
+    .badge{font-size:11px;font-weight:900;border-radius:999px;padding:6px 9px;white-space:nowrap}.badge.lock{background:#dcfce7;color:#166534}.badge.warn{background:#fef3c7;color:#92400e}.badge.call{background:var(--yellow-soft)}.badge.parkir{background:var(--blue-soft);color:#1d4ed8}.badge.lead{background:var(--green-soft);color:#15803d}.badge.empty{background:#f1f5f9;color:#64748b}.badge.red{background:var(--red-soft);color:#991b1b}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+    .op-list{display:grid;gap:8px;max-height:calc(100vh - 230px);overflow:auto}.op-item{border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px;cursor:pointer;display:grid;gap:5px}.op-item.active{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(246,184,0,.18)}.op-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.op-code{font-weight:950}.dot{width:9px;height:9px;border-radius:999px;background:#cbd5e1}.dot.on{background:var(--green)}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filter{padding:9px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:850;cursor:pointer}.filter.active{background:var(--yellow-soft);border-color:#f6d365}
+    .boards{display:grid;gap:12px;max-height:calc(100vh - 150px);overflow:auto;padding-right:2px}.board{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}.board.selected{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(246,184,0,.16)}.board-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fbfdff;border-bottom:1px solid var(--line);cursor:pointer}.board-top b{font-size:16px}.board-top .right{margin-left:auto;text-align:right}.sections{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}.section{border:1px solid var(--line);border-radius:14px;background:#fbfdff;min-height:120px;overflow:hidden}.section-head{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line);background:#fff}.section-body{padding:10px;white-space:pre-wrap;font-size:14px;line-height:1.45;max-height:190px;overflow:auto}.blank{color:#94a3b8;font-size:13px}.lead-report{grid-column:1/-1;background:#f8fff9;border-color:#bbf7d0}.tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}.textarea{width:100%;min-height:85px;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:14px;resize:vertical;outline:none}.textarea:focus,.chatinput input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(246,184,0,.16)}
+    .chat{height:calc(100vh - 92px);display:flex;flex-direction:column}.chat-title{display:grid;gap:2px}.chatlog{flex:1;background:#f8fafc;overflow:auto;padding:14px}.bubble{max-width:86%;padding:10px 12px;border-radius:14px;margin:8px 0;font-size:14px;line-height:1.4;border:1px solid var(--line);white-space:pre-wrap}.bubble.operator{background:#dbeafe;border-color:#bfdbfe}.bubble.lead{background:#fff;margin-left:auto}.time{font-size:11px;color:#64748b;text-align:right;margin-top:5px}.chatinput{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.chatinput input{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:14px;outline:none}.send{width:44px;border:0;border-radius:12px;background:var(--yellow);font-size:18px;font-weight:900;cursor:pointer}.replybox{padding:10px;border-top:1px solid var(--line);background:#fff}.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+    .unread-badge{background:#ef4444;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:950}
+    .unread-badge.hidden{display:none}
+    .board.compact .sections,.board.compact .tools{display:none}
+    .board.compact .board-top{padding:14px}
+    .summary-line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+    .notice-dot{width:10px;height:10px;border-radius:999px;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.14)}
+    .board.compact.has-unread{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.12)}
+    .board.compact.has-report{border-color:#22c55e}
+    .op-item.has-unread{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.10)}
+    .mini-tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:10px}
+    .collapse-hint{font-size:12px;color:#64748b}
+    .backup-history-card{margin-bottom:12px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+    .backup-history-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fbfdff}
+    .backup-history-list{padding:12px;display:grid;gap:10px;max-height:320px;overflow:auto}
+    .backup-history-item{border:1px solid var(--line);border-radius:14px;background:#fff;padding:11px}
+    .backup-history-item pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;max-height:130px;overflow:auto;background:#f8fafc;border-radius:10px;padding:10px}
+    .history-meta{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+    @media(max-width:1100px){.wrap{grid-template-columns:220px 1fr}.chat{grid-column:1/-1;height:520px}.sections{grid-template-columns:1fr}}
+    @media(max-width:760px){.wrap{grid-template-columns:1fr}.boards,.op-list{max-height:none}.chat{height:520px}.title{font-size:18px}.topbar{padding:0 12px}}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">📋</div><div class="title">Dashboard Lead</div><div class="spacer"></div>
+  <div class="status" id="statusText">Menyiapkan...</div>
+  <button class="btn" id="detailToggle" onclick="toggleDetails()">Tampilkan Catatan</button>
+  <button class="btn" id="backupHistoryToggle" onclick="toggleBackupHistory()">Riwayat Backup</button>
+  <button class="btn" id="notifToggle" onclick="toggleNotifications()">Notif OFF</button>
+  <button class="btn primary" onclick="loadAll()">Refresh</button>
+</header>
+
+<main class="wrap">
+  <aside class="card">
+    <div class="head"><h2>Operator</h2><span class="badge lead" id="onlineBadge">0 aktif</span></div>
+    <div class="body">
+      <div class="stats">
+        <div class="stat"><b id="totalOps">0</b><span>Total OP</span></div>
+        <div class="stat"><b id="needLead">0</b><span>Ada laporan</span></div>
+        <div class="stat"><b id="needCall">0</b><span>Perlu call</span></div>
+        <div class="stat"><b id="needParkir">0</b><span>Parkir</span></div>
+      </div>
+      <div class="filters">
+        <button class="filter active" id="filterAll" onclick="setFilter('all')">Semua</button>
+        <button class="filter" id="filterLead" onclick="setFilter('lead')">Laporan</button>
+        <button class="filter" id="filterCall" onclick="setFilter('call')">Call</button>
+        <button class="filter" id="filterParkir" onclick="setFilter('parkir')">Parkir</button>
+      </div>
+      <div class="op-list" id="operatorList"></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="boards" id="boards"></div>
+  </section>
+
+  <aside class="card chat">
+    <div class="head">
+      <div class="chat-title"><h2>Diskusi Operator</h2><span class="small" id="selectedInfo">Pilih operator</span></div>
+      <span class="badge lead" id="selectedBadge">-</span>
+    </div>
+    <div id="chatLog" class="chatlog"><div class="blank">Pilih operator untuk membuka diskusi.</div></div>
+    <div class="replybox">
+      <textarea class="textarea" id="replyText" placeholder="Tulis balasan lead untuk operator terpilih..."></textarea>
+      <div class="quick">
+        <button class="btn" onclick="quickReply('Siap, monitor terus dan update lagi kalau ada perubahan.')">Monitor terus</button>
+        <button class="btn" onclick="quickReply('Tolong call ulang dan update hasilnya.')">Call ulang</button>
+        <button class="btn" onclick="quickReply('Baik, noted. Terima kasih.')">Noted</button>
+      </div>
+    </div>
+    <div class="chatinput"><input id="chatText" placeholder="Ketik pesan cepat..." onkeydown="if(event.key==='Enter') sendChat()" /><button class="send" onclick="sendChat()">➤</button></div>
+  </aside>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://dqnagfbnaddqdwkrhgra.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxbmFnZmJuYWRkcWR3a3JoZ3JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMTkxMDcsImV4cCI6MjA5NTU5NTEwN30._XFLhxjU-UatTk1eVnC_Hyh7JpcdPpv4BEYyT6iDimc';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+let boards = [];
+let locks = [];
+let selectedOp = localStorage.getItem('leadSelectedOp') || '';
+let currentFilter = 'all';
+let messageChannel = null;
+let boardChannel = null;
+let lockChannel = null;
+let backupChannel = null;
+let refreshTimer = null;
+let detailMode = localStorage.getItem('leadDetailMode') === '1';
+let unreadMap = {};
+let notifEnabled = localStorage.getItem('leadNotifEnabled') === '1';
+let backupHistory = [];
+let showBackupHistory = localStorage.getItem('leadShowBackupHistory') === '1';
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+function unreadFor(op){ return unreadMap[op] || 0; }
+function unreadBadge(op){ const n=unreadFor(op); return n>0 ? `<span class="unread-badge">${n>9?'9+':n}</span>` : ''; }
+function toggleDetails(){ detailMode=!detailMode; localStorage.setItem('leadDetailMode', detailMode?'1':'0'); updateTopButtons(); renderBoards(); }
+function updateTopButtons(){ $('detailToggle').textContent = detailMode ? 'Sembunyikan Catatan' : 'Tampilkan Catatan'; $('notifToggle').textContent = notifEnabled ? 'Notif ON' : 'Notif OFF'; $('notifToggle').classList.toggle('green', notifEnabled); $('backupHistoryToggle').textContent = showBackupHistory ? 'Sembunyikan Riwayat' : 'Riwayat Backup'; $('backupHistoryToggle').classList.toggle('blue', showBackupHistory); }
+function toggleBackupHistory(){ showBackupHistory=!showBackupHistory; localStorage.setItem('leadShowBackupHistory', showBackupHistory?'1':'0'); updateTopButtons(); renderBoards(); }
+async function toggleNotifications(){
+  notifEnabled=!notifEnabled; localStorage.setItem('leadNotifEnabled', notifEnabled?'1':'0');
+  if(notifEnabled && 'Notification' in window && Notification.permission==='default'){ try{ await Notification.requestPermission(); }catch(e){} }
+  updateTopButtons(); toast(notifEnabled?'Notif lead aktif':'Notif lead nonaktif');
+}
+function playBeep(){
+  if(!notifEnabled) return;
+  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.value=.04; o.start(); setTimeout(()=>{o.stop(); ctx.close();},140); }catch(e){}
+}
+function browserNotify(title, body){ if(!notifEnabled) return; try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} }
+function escapeHtml(s){ return (s||'').replace(/[&<>\"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c])); }
+function shortTime(v){ if(!v) return '-'; return new Date(v).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
+function lineCount(text){ return (text||'').split('\n').map(x=>x.trim()).filter(Boolean).length; }
+function isRecent(v){ if(!v) return false; return (Date.now() - new Date(v).getTime()) < 1000*60*30; }
+function hasText(v){ return !!(v||'').trim(); }
+function lockFor(op){ return (locks||[]).find(x=>x.operator_code===op); }
+function isActiveLock(row){ return row && row.last_seen && (Date.now() - new Date(row.last_seen).getTime()) < 1000*60*3; }
+function lockLabel(op){
+  const l = lockFor(op);
+  if(!isActiveLock(l)) return '<span class="badge empty">offline</span>';
+  if(l.force_logout_requested) return '<span class="badge warn">logout diminta</span>';
+  return '<span class="badge lock">aktif</span>';
+}
+
+async function loadAll(){
+  updateTopButtons();
+  $('statusText').textContent = 'Memuat...';
+  const { data, error } = await sb.from('operator_flow_boards').select('*').order('operator_code',{ascending:true});
+  if(error){ console.error(error); $('statusText').textContent='Gagal memuat'; return; }
+  boards = data || [];
+  const { data:lockData, error:lockError } = await sb.from('operator_device_locks').select('*');
+  locks = lockError ? [] : (lockData || []);
+  if(!selectedOp && boards.length) selectedOp = boards[0].operator_code;
+  await loadBackupHistory();
+  await loadUnreadCounts();
+  renderStats(); renderOperators(); renderBoards();
+  if(selectedOp) await loadChat();
+  $('statusText').textContent = 'Tersinkron ' + shortTime(new Date());
+}
+
+async function loadBackupHistory(){
+  try{
+    const { data, error } = await sb.from('operator_backup_sessions').select('*').in('status',['completed','acknowledged']).order('ended_at',{ascending:false}).limit(30);
+    backupHistory = error ? [] : (data || []);
+  }catch(e){ backupHistory=[]; }
+}
+function renderBackupHistoryCard(){
+  if(!showBackupHistory) return '';
+  if(!backupHistory.length) return `<div class="backup-history-card"><div class="backup-history-top"><b>Riwayat Backup</b><span class="badge empty">0 riwayat</span></div><div class="backup-history-list blank">Belum ada riwayat backup.</div></div>`;
+  const items=backupHistory.map(s=>`<div class="backup-history-item"><div class="op-row"><b>${escapeHtml(s.backup_operator||'-')} → ${escapeHtml(s.primary_operator||'-')}</b><button class="btn red" data-hidebackup="${escapeHtml(s.id)}">Hide</button></div><div class="history-meta"><span class="badge empty">Status: ${escapeHtml(s.status||'-')}</span><span class="badge empty">Selesai ${shortTime(s.ended_at||s.updated_at)}</span><span class="badge empty">Update ${escapeHtml(s.updated_by||'-')}</span></div><pre>${escapeHtml(s.summary||makeBackupSummary(s))}</pre></div>`).join('');
+  return `<div class="backup-history-card"><div class="backup-history-top"><b>Riwayat Backup</b><span class="badge lead">${backupHistory.length} riwayat</span><span class="small">Riwayat ini tetap terlihat meski handover sudah diambil operator.</span></div><div class="backup-history-list">${items}</div></div>`;
+}
+function makeBackupSummary(s){ return `[HASIL BACKUP ${s.backup_operator||'-'} → ${s.primary_operator||'-'}]\n\n[PERLU TINDAKAN / CALL ULANG]\n${s.action_notes||'-'}\n\n[PARKIR / MASIH DIPANTAU]\n${s.monitor_notes||'-'}\n\n[CATATAN TAMBAHAN]\n${s.extra_notes||'-'}`; }
+async function hideBackupHistory(id){ if(!confirm('Sembunyikan riwayat backup ini dari dashboard lead?')) return; const { error } = await sb.from('operator_backup_sessions').update({status:'hidden',updated_by:'LEAD',updated_at:new Date().toISOString()}).eq('id', id); if(error){ console.error(error); toast('Gagal hide riwayat'); return; } toast('Riwayat disembunyikan'); await loadAll(); }
+function renderStats(){
+  $('totalOps').textContent = boards.length;
+  $('needLead').textContent = boards.filter(b=>hasText(b.lead_report)).length;
+  $('needCall').textContent = boards.filter(b=>hasText(b.call_notes)).length;
+  $('needParkir').textContent = boards.filter(b=>hasText(b.parkir_notes)).length;
+  $('onlineBadge').textContent = locks.filter(isActiveLock).length + ' aktif';
+}
+
+function filteredBoards(){
+  return boards.filter(b=>{
+    if(currentFilter==='lead') return hasText(b.lead_report);
+    if(currentFilter==='call') return hasText(b.call_notes);
+    if(currentFilter==='parkir') return hasText(b.parkir_notes);
+    return true;
+  });
+}
+function setFilter(f){
+  currentFilter=f;
+  ['All','Lead','Call','Parkir'].forEach(x=> $('filter'+x).classList.remove('active'));
+  const map={all:'All',lead:'Lead',call:'Call',parkir:'Parkir'}; $('filter'+map[f]).classList.add('active');
+  renderBoards(); renderOperators();
+}
+
+function selectOperator(op){
+  selectedOp = op; localStorage.setItem('leadSelectedOp', op);
+  renderOperators(); renderBoards(); loadChat(); subscribeChat();
+}
+
+function renderOperators(){
+  const list = $('operatorList'); list.innerHTML='';
+  const arr = filteredBoards();
+  if(!arr.length){ list.innerHTML='<div class="blank">Belum ada data operator.</div>'; return; }
+  arr.forEach(b=>{
+    const div=document.createElement('div'); div.className='op-item '+(b.operator_code===selectedOp?'active':'');
+    div.onclick=()=>selectOperator(b.operator_code);
+    div.innerHTML=`
+      <div class="op-row"><span class="op-code">${escapeHtml(b.operator_code)}</span><span style="display:flex;gap:6px;align-items:center">${unreadBadge(b.operator_code)}<span class="dot ${isActiveLock(lockFor(b.operator_code))?'on':''}"></span></span></div>
+      <div class="op-row"><span class="small">Call: ${lineCount(b.call_notes)} · Parkir: ${lineCount(b.parkir_notes)}</span>${hasText(b.lead_report)?'<span class="badge lead">laporan</span>':'<span class="badge empty">-</span>'}</div>
+      <div class="op-row"><span class="small">Update ${shortTime(b.updated_at)}</span>${lockLabel(b.operator_code)}</div>`;
+    if(unreadFor(b.operator_code)>0) div.classList.add('has-unread');
+    list.appendChild(div);
+  });
+}
+
+function renderBoards(){
+  const root=$('boards'); root.innerHTML=renderBackupHistoryCard();
+  const arr=filteredBoards();
+  if(!arr.length){ root.insertAdjacentHTML('beforeend','<div class="card"><div class="body blank">Belum ada data sesuai filter.</div></div>'); bindBackupHistoryButtons(); return; }
+  arr.forEach(b=>{
+    const showDetail = detailMode && b.operator_code===selectedOp;
+    const div=document.createElement('div');
+    div.className='board '+(showDetail?'':'compact ') +(b.operator_code===selectedOp?'selected ':'') +(unreadFor(b.operator_code)>0?'has-unread ':'') +(hasText(b.lead_report)?'has-report ':'');
+    div.innerHTML=`
+      <div class="board-top" data-op="${escapeHtml(b.operator_code)}">
+        <b>${escapeHtml(b.operator_code)}</b>
+        ${lockLabel(b.operator_code)}
+        ${unreadBadge(b.operator_code)}
+        <div class="summary-line">
+          ${hasText(b.lead_report)?'<span class="badge lead">Laporan lead</span>':''}
+          ${hasText(b.call_notes)?'<span class="badge call">Call '+lineCount(b.call_notes)+'</span>':'<span class="badge empty">Call 0</span>'}
+          ${hasText(b.parkir_notes)?'<span class="badge parkir">Parkir '+lineCount(b.parkir_notes)+'</span>':'<span class="badge empty">Parkir 0</span>'}
+          <span class="small">Update ${shortTime(b.updated_at)}</span>
+        </div>
+        <div class="mini-tools">
+          <button class="btn" data-open="${escapeHtml(b.operator_code)}">${showDetail?'Tutup':'Lihat'}</button>
+          <button class="btn green" data-chat="${escapeHtml(b.operator_code)}">Chat</button>
+        </div>
+      </div>
+      <div class="sections">
+        <div class="section">
+          <div class="section-head"><span class="badge call">PERLU CALL</span><span class="small">Reminder operator</span></div>
+          <div class="section-body">${hasText(b.call_notes)?escapeHtml(b.call_notes):'<span class="blank">Kosong</span>'}</div>
+        </div>
+        <div class="section">
+          <div class="section-head"><span class="badge parkir">PARKIR</span><span class="small">Parkir/kendala</span></div>
+          <div class="section-body">${hasText(b.parkir_notes)?escapeHtml(b.parkir_notes):'<span class="blank">Kosong</span>'}</div>
+        </div>
+        <div class="section lead-report">
+          <div class="section-head"><span class="badge lead">LAPORAN LEAD</span><span class="small">Isi yang ingin dilaporkan operator</span></div>
+          <div class="section-body">${hasText(b.lead_report)?escapeHtml(b.lead_report):'<span class="blank">Belum ada laporan ke lead</span>'}</div>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="btn green" data-chat2="${escapeHtml(b.operator_code)}">Balas Operator</button>
+        <button class="btn" data-copy="${escapeHtml(b.operator_code)}">Copy Ringkasan</button>
+        <button class="btn red" data-logout="${escapeHtml(b.operator_code)}">Logoutkan Device</button>
+        ${hasText(b.lead_report)?'<button class="btn red" data-clearlead="'+escapeHtml(b.operator_code)+'">Bersihkan Laporan Lead</button>':''}
+      </div>`;
+    div.querySelector('.board-top').onclick=(e)=>{ if(e.target.closest('button')) return; selectOperator(b.operator_code); };
+    div.querySelector('[data-open]').onclick=()=>{ const wasOpen = detailMode && selectedOp===b.operator_code; selectedOp=b.operator_code; localStorage.setItem('leadSelectedOp', selectedOp); detailMode = !wasOpen; localStorage.setItem('leadDetailMode', detailMode?'1':'0'); updateTopButtons(); renderOperators(); renderBoards(); loadChat(); };
+    div.querySelector('[data-chat]').onclick=()=>{ selectOperator(b.operator_code); $('replyText').focus(); };
+    const chat2=div.querySelector('[data-chat2]'); if(chat2) chat2.onclick=()=>{ selectOperator(b.operator_code); $('replyText').focus(); };
+    const cp=div.querySelector('[data-copy]'); if(cp) cp.onclick=()=>copySummary(b.operator_code);
+    const lo=div.querySelector('[data-logout]'); if(lo) lo.onclick=()=>forceLogoutOperator(b.operator_code);
+    const clr=div.querySelector('[data-clearlead]'); if(clr) clr.onclick=()=>clearLeadReport(b.operator_code);
+    root.appendChild(div);
+  });
+  bindBackupHistoryButtons();
+}
+function bindBackupHistoryButtons(){ document.querySelectorAll('[data-hidebackup]').forEach(btn=>btn.onclick=()=>hideBackupHistory(btn.dataset.hidebackup)); }
+
+
+async function forceLogoutOperator(op){
+  const l = lockFor(op);
+  if(!isActiveLock(l)){
+    if(!confirm(op + ' terlihat tidak aktif. Bersihkan lock lama jika ada?')) return;
+    await sb.from('operator_device_locks').delete().eq('operator_code', op);
+    toast('Lock ' + op + ' dibersihkan');
+    await loadAll();
+    return;
+  }
+  if(!confirm('Logoutkan ' + op + ' dari device yang sedang memakai kode ini?')) return;
+  const { error } = await sb.from('operator_device_locks').update({
+    force_logout_requested:true,
+    force_logout_by:'LEAD',
+    force_logout_at:new Date().toISOString(),
+    force_logout_reason:'Dilepas dari dashboard lead'
+  }).eq('operator_code', op);
+  if(error){ console.error(error); toast('Gagal logoutkan device'); return; }
+  toast('Permintaan logout dikirim ke ' + op);
+  setTimeout(loadAll, 700);
+}
+
+async function clearLeadReport(op){
+  if(!confirm('Bersihkan laporan lead dari '+op+'?')) return;
+  const { error } = await sb.from('operator_flow_boards').update({ lead_report:'', updated_at:new Date().toISOString() }).eq('operator_code', op);
+  if(error){ console.error(error); toast('Gagal bersihkan'); return; }
+  toast('Laporan dibersihkan'); await loadAll();
+}
+
+async function copySummary(op){
+  const b=boards.find(x=>x.operator_code===op); if(!b) return;
+  const text = `[${op}]\n\n[PERLU CALL]\n${b.call_notes||'-'}\n\n[PARKIR / KENDALA]\n${b.parkir_notes||'-'}\n\n[LAPORAN LEAD]\n${b.lead_report||'-'}`;
+  await navigator.clipboard.writeText(text); toast('Ringkasan disalin');
+}
+
+async function loadChat(){
+  $('selectedInfo').textContent = selectedOp ? 'Diskusi dengan '+selectedOp : 'Pilih operator';
+  $('selectedBadge').textContent = selectedOp || '-';
+  if(!selectedOp){ $('chatLog').innerHTML='<div class="blank">Pilih operator untuk membuka diskusi.</div>'; return; }
+  const { data, error } = await sb.from('operator_flow_messages').select('*').eq('operator_code', selectedOp).order('created_at',{ascending:true}).limit(120);
+  if(error){ console.error(error); return; }
+  const log=$('chatLog');
+  if(!data || !data.length){ log.innerHTML='<div class="blank">Belum ada diskusi dengan '+escapeHtml(selectedOp)+'.</div>'; return; }
+  log.innerHTML='';
+  data.forEach(m=>{
+    const div=document.createElement('div'); div.className='bubble '+(m.sender_role==='lead'?'lead':'operator');
+    div.innerHTML = `${escapeHtml(m.message)}<div class="time">${m.sender_role==='lead'?'Lead':'Operator'} · ${shortTime(m.created_at)}</div>`;
+    log.appendChild(div);
+  });
+  log.scrollTop=log.scrollHeight;
+  markChatRead(selectedOp, data);
+}
+async function loadUnreadCounts(){
+  unreadMap = {};
+  try{
+    const { data, error } = await sb.from('operator_flow_messages').select('operator_code,sender_role,created_at').eq('sender_role','operator').order('created_at',{ascending:false}).limit(500);
+    if(error) return;
+    const readMap = JSON.parse(localStorage.getItem('leadReadMap')||'{}');
+    (data||[]).forEach(m=>{ const last=readMap[m.operator_code]||''; if(!last || m.created_at>last) unreadMap[m.operator_code]=(unreadMap[m.operator_code]||0)+1; });
+  }catch(e){ console.warn(e); }
+}
+function markChatRead(op, rows){
+  if(!op) return;
+  const operatorRows=(rows||[]).filter(r=>r.sender_role==='operator');
+  const last=operatorRows.length ? operatorRows[operatorRows.length-1].created_at : new Date().toISOString();
+  const readMap=JSON.parse(localStorage.getItem('leadReadMap')||'{}'); readMap[op]=last; localStorage.setItem('leadReadMap',JSON.stringify(readMap));
+  unreadMap[op]=0; renderOperators(); renderBoards();
+}
+function quickReply(text){ $('replyText').value = text; $('replyText').focus(); }
+async function sendChat(){
+  if(!selectedOp){ toast('Pilih operator dulu'); return; }
+  const msg = ($('replyText').value.trim() || $('chatText').value.trim());
+  if(!msg) return;
+  $('replyText').value=''; $('chatText').value='';
+  const { error } = await sb.from('operator_flow_messages').insert({ operator_code:selectedOp, sender_role:'lead', message:msg });
+  if(error){ console.error(error); toast('Gagal kirim'); return; }
+  await loadChat(); toast('Balasan dikirim');
+}
+
+function subscribeChat(){
+  if(messageChannel) sb.removeChannel(messageChannel);
+  messageChannel = sb.channel('lead-all-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'operator_flow_messages'},(payload)=>{
+    const m=payload.new;
+    if(!m) return;
+    if(m.operator_code===selectedOp){ loadChat(); }
+    if(m.sender_role==='operator'){
+      if(m.operator_code!==selectedOp){ unreadMap[m.operator_code]=(unreadMap[m.operator_code]||0)+1; renderOperators(); renderBoards(); }
+      toast('Chat baru dari '+m.operator_code); playBeep(); browserNotify('Chat baru dari '+m.operator_code, (m.message||'').slice(0,80));
+    }
+  }).subscribe();
+}
+
+function subscribeLocks(){
+  if(lockChannel) sb.removeChannel(lockChannel);
+  lockChannel = sb.channel('lead-operator-locks').on('postgres_changes',{event:'*',schema:'public',table:'operator_device_locks'},()=>{
+    clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(loadAll,500);
+  }).subscribe();
+}
+
+function subscribeBackups(){
+  if(backupChannel) sb.removeChannel(backupChannel);
+  backupChannel = sb.channel('lead-backups').on('postgres_changes',{event:'*',schema:'public',table:'operator_backup_sessions'},()=>{
+    clearTimeout(refreshTimer); refreshTimer=setTimeout(loadAll,700);
+  }).subscribe();
+}
+
+function subscribeBoards(){
+  if(boardChannel) sb.removeChannel(boardChannel);
+  boardChannel = sb.channel('lead-boards').on('postgres_changes',{event:'*',schema:'public',table:'operator_flow_boards'},()=>{
+    clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(loadAll,700);
+  }).subscribe();
+}
+
+loadAll().then(()=>{ subscribeChat(); subscribeBoards(); subscribeLocks(); subscribeBackups(); });
+</script>
+</body>
+</html>
